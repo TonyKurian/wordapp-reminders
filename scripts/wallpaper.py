@@ -19,7 +19,10 @@ X = 120; maxw = W - 2 * X
 glow = Image.new("L", (W, H), 0); gd = ImageDraw.Draw(glow)
 for r in range(520, 0, -8): gd.ellipse([W//2 - r*1.4, 1500 - r, W//2 + r*1.4, 1500 + r], fill=int(22 * (1 - r/520)))
 img.paste(Image.new("RGB", (W, H), GILT), (0, 0), glow); g = ImageDraw.Draw(img)
-y = 1080  # below the lock screen clock
+y = 1000  # below the lock screen clock
+owl = Image.open("owl.png").convert("RGBA").resize((200, 200), Image.LANCZOS)
+img.paste(owl, (X - 22, y - 40), owl); g = ImageDraw.Draw(img)
+y += 190
 lab = font("fonts/SourceSerif4.ttf", 34, 700)
 g.text((X, y), "W O R D   O F   T H E   D A Y", font=lab, fill=GILT); y += 90
 old = font("fonts/SourceSerif4.ttf", 54, 400)
@@ -43,4 +46,11 @@ if ex and y < 2050:
     it = font("fonts/SourceSerif4-Italic.ttf", 52, 400)
     for line in textwrap.wrap(f"“{ex}”", 38)[:3]: g.text((X, y), line, font=it, fill=MUTED); y += 74
 img.save("today.png", optimize=True)
+# Today's voice-over: the owl reading the word, meaning and example (cut from the 30-day bundle).
+import subprocess, os
+n = day - EPOCH; c, i = n // 30, n % 30
+if n >= 0 and os.path.exists(f"voice/c{c}.json"):
+    start, end = json.load(open(f"voice/c{c}.json"))[i][1]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(start), "-to", str(end + 0.2), "-i", f"voice/c{c}.mp3", "-ac", "1", "-b:a", "96k", "today.mp3"], check=True)
+    print("voice-over:", round(end - start, 1), "s")
 print("wallpaper:", w)

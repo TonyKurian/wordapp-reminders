@@ -15,5 +15,5 @@ jobs:
       - run: |
           git config user.name "WordAPP bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add today.png
+          git add today.png today.mp3
           git diff --cached --quiet || (git commit -m "Wallpaper for $(TZ=Asia/Kolkata date +%F)" && git push)
