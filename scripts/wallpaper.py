@@ -46,6 +46,10 @@ if ex and y < 2050:
     it = font("fonts/SourceSerif4-Italic.ttf", 52, 400)
     for line in textwrap.wrap(f"“{ex}”", 38)[:3]: g.text((X, y), line, font=it, fill=MUTED); y += 74
 img.save("today.png", optimize=True)
+# Pop-up version with no empty space for the clock: the same card, centred on the screen.
+card = Image.new("RGB", (W, H), BG)
+card.paste(img.crop((0, 850, W, 850 + 1500)), (0, (H - 1500) // 2))
+card.save("today-card.png", optimize=True)
 # Today's voice-over: the owl reading the word, meaning and example (cut from the 30-day bundle).
 import subprocess, os
 n = day - EPOCH; c, i = n // 30, n % 30
