@@ -10,7 +10,11 @@ const rows = JSON.parse(fs.readFileSync("words.json", "utf8"));
 const EPOCH = Math.floor(Date.UTC(2026, 10, 29) / 86400000);
 const day = Math.floor((Date.now() + 330 * 60000) / 86400000);
 const [w, ipa, pos, def, ex, replaces] = rows[(((day - EPOCH) % rows.length) + rows.length) % rows.length];
-const payload = JSON.stringify({ title: `Instead of “${replaces}”, say ${w}`, body: `${pos}: ${def}`, url: "./#today" });
+const payload = JSON.stringify({
+  title: `Word of the day · ${w}`,
+  body: `/${ipa}/ · ${pos}\n${def}\nInstead of “${replaces}”, say ${w}.`,
+  url: "./#today",
+});
 const subs = JSON.parse(fs.readFileSync("subscriptions.json", "utf8"));
 (async () => {
   let ok = 0;
