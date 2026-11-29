@@ -1,0 +1,28 @@
+name: Daily word notification
+on:
+  schedule:
+    - cron: "10 3 * * *"   # 8:40 AM IST; the job waits until 9:00 AM IST before sending
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Send right away (test)"
+        type: boolean
+        default: true
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3.6.7
+      - name: Wait until 9:00 AM IST
+        if: github.event_name == 'schedule'
+        run: |
+          target=$(date -u -d "03:30" +%s); now=$(date -u +%s)
+          if [ "$now" -lt "$target" ]; then sleep $((target - now)); fi
+      - run: node scripts/send.js
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

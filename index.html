@@ -1,8 +1,408 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WordAPP reminders</title>
-<body style="font:17px system-ui;background:#14100C;color:#F2E9DA;padding:32px 20px;max-width:480px;margin:auto">
-<h1 style="font:600 34px Georgia,serif">WordAPP daily word</h1>
-<p>Get one new word on your lock screen every day at 9:00 AM.</p>
-<p><a href="webcal://tonykurian.github.io/wordapp-reminders/reminders.ics" style="display:inline-block;background:#D4A65A;color:#1B1309;padding:14px 20px;border-radius:14px;text-decoration:none;font-weight:600">Subscribe in Calendar</a></p>
-<p style="color:#A6977F">Word meanings are from Open English WordNet (CC BY 4.0).</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>WordAPP</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WordAPP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14100C">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap">
+<style>
+/* Ink and gilt: one quiet reading card per day, iOS tab bar at the bottom, dark is the signature look. */
+:root {
+  --bg: #14100C; --surface: #1F1913; --surface-2: #2A221A; --fg: #F2E9DA; --fg-muted: #A6977F;
+  --accent: #D4A65A; --on-accent: #1B1309; --hairline: #3A3026; --success: #7FB38A; --shadow: none;
+  --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --ui: system-ui, -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-app-theme="dark"]) {
+    --bg: #F1EEE8; --surface: #FFFFFF; --surface-2: #E7E2D9; --fg: #1B1611; --fg-muted: #6A5E4F;
+    --accent: #8A5B14; --on-accent: #FFFFFF; --hairline: #D9D2C6; --success: #2F6B3E;
+    --shadow: 0 10px 30px rgb(40 28 12 / 0.08); color-scheme: light;
+  }
+}
+:root[data-theme="light"]:not([data-app-theme="dark"]), :root[data-app-theme="light"] {
+  --bg: #F1EEE8; --surface: #FFFFFF; --surface-2: #E7E2D9; --fg: #1B1611; --fg-muted: #6A5E4F;
+  --accent: #8A5B14; --on-accent: #FFFFFF; --hairline: #D9D2C6; --success: #2F6B3E;
+  --shadow: 0 10px 30px rgb(40 28 12 / 0.08); color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--bg); }
+body { color: var(--fg); font-family: var(--ui); font-size: 16px; line-height: 1.5; }
+main {
+  max-width: 480px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-block: 16px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.view { display: flex; flex-direction: column; gap: 16px; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-muted); }
+.accent { color: var(--accent); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+h2.title { font-family: var(--display); font-weight: 600; font-size: 34px; line-height: 1.1; margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Word card */
+.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 28px; padding: 28px 24px 26px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.swap { display: grid; gap: 6px; justify-items: start; }
+.swap .old { font-family: var(--serif); font-size: 20px; color: var(--fg-muted); text-decoration: line-through; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.swap .arrow { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.word { font-family: var(--display); font-weight: 600; font-size: 60px; line-height: 1; letter-spacing: -0.01em; margin: 2px 0 0; text-wrap: balance; overflow-wrap: anywhere; }
+.word.long { font-size: 44px; }
+.pron { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--fg-muted); font-family: var(--serif); font-size: 16px; }
+.pos { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-family: var(--ui); }
+.mini-owl { color: var(--accent); width: 22px; height: 22px; flex: none; }
+.meaning { font-family: var(--serif); font-size: 18px; line-height: 1.5; margin: 4px 0 0; max-width: 34ch; }
+.card hr { border: 0; border-top: 1px solid var(--hairline); width: 100%; margin: 6px 0; }
+.example { font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.55; color: var(--fg-muted); margin: 0; }
+.example b { color: var(--fg); font-weight: 400; }
+.origin { font-family: var(--serif); font-size: 14px; color: var(--fg-muted); margin: 0; }
+
+/* Listen row and owl */
+.listen { display: flex; align-items: center; gap: 12px; }
+.owl-btn { width: 60px; height: 60px; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; border-radius: 999px; flex: none; }
+.owl { width: 60px; height: 60px; display: block; overflow: visible; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.owl .halo { fill: var(--accent); opacity: 0; transition: opacity .25s ease-out; }
+.owl .pupil, .owl .beak { fill: currentColor; }
+.owl .pupil { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
+.owl .beak { transform-box: fill-box; transform-origin: 50% 0; }
+.owl-btn:active .owl { transform: scale(.94); }
+.owl.speaking .halo { opacity: .16; }
+.owl.speaking { animation: bob .55s ease-in-out infinite alternate; }
+.owl.speaking .beak { animation: talk .16s ease-in-out infinite alternate; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1) } 97% { transform: scaleY(.12) } }
+@keyframes talk { to { transform: scaleY(1.7) } }
+@keyframes bob { from { transform: translateY(0) rotate(-2deg) } to { transform: translateY(-2px) rotate(2deg) } }
+.caption { font-size: 14px; color: var(--fg-muted); margin: -4px 0 0; min-height: 1.5em; }
+
+.btn { min-height: 44px; border-radius: 14px; border: 1px solid var(--hairline); background: transparent; color: var(--fg); font: 600 15px var(--ui); padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: transform .12s, background .12s; }
+.btn:active { transform: scale(.97); background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.saved { color: var(--accent); border-color: var(--accent); }
+.btn:disabled { opacity: .4; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .btn { flex: 1 1 0; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Library */
+.search { width: 100%; min-height: 44px; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--fg); font: 16px var(--ui); padding: 0 14px; }
+.seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--fg-muted); font: 600 14px var(--ui); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows button { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--hairline); color: var(--fg); cursor: pointer; }
+.rows .w { font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.2; }
+.rows .d { font-size: 12px; color: var(--fg-muted); align-self: center; font-variant-numeric: tabular-nums; }
+.rows .s { grid-column: 1 / -1; font-family: var(--serif); font-size: 15px; color: var(--fg-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .s s { text-decoration-color: var(--accent); }
+.empty { color: var(--fg-muted); font-family: var(--serif); font-style: italic; padding: 16px 2px; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; background: none; border: 0; color: var(--accent); font: 17px var(--ui); padding: 0; cursor: pointer; }
+
+/* Settings */
+.group { background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; min-height: 52px; border-bottom: 1px solid var(--hairline); }
+.item:last-child { border-bottom: 0; }
+.item p { margin: 0; }
+.item small { display: block; color: var(--fg-muted); font-size: 13px; }
+.switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 999px; border: 0; background: var(--surface-2); cursor: pointer; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .25); transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+.steps { margin: 0; padding: 14px 16px 14px 34px; font-size: 15px; display: grid; gap: 6px; }
+.note { font-size: 13px; color: var(--fg-muted); margin: 0; padding: 0 4px; }
+
+/* Tab bar */
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-around; background: var(--surface); border-top: 1px solid var(--hairline); padding: 6px max(12px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+nav.tabs a { flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; color: var(--fg-muted); font-size: 11px; font-weight: 600; text-decoration: none; border-radius: 10px; }
+nav.tabs a[aria-current="page"] { color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .28s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .owl .pupil, .owl.speaking, .owl.speaking .beak { animation: none; }
+  .owl.speaking .beak { transform: scaleY(1.5); }
+}
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0}</style>
+</head>
+<body>
+
+
+<main>
+  <section class="view" id="v-today" aria-label="Today">
+    <div class="top"><span class="label" id="t-date"></span><span class="label accent">Today</span></div>
+    <div id="t-card"></div>
+  </section>
+
+  <section class="view" id="v-library" aria-label="Library" hidden>
+    <div id="lib-list" class="view">
+      <h2 class="title">Library</h2>
+      <input class="search" id="q" type="search" placeholder="Search words or meanings" aria-label="Search words or meanings" autocomplete="off">
+      <div class="seg" role="group" aria-label="Show">
+        <button id="f-past" aria-pressed="true">Past words</button>
+        <button id="f-saved" aria-pressed="false">Saved</button>
+      </div>
+      <ul class="rows" id="rows"></ul>
+    </div>
+    <div id="lib-detail" class="view" hidden>
+      <div class="top"><button class="back" id="back" aria-label="Back to Library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Library</button><span class="label" id="d-date"></span></div>
+      <div id="d-card"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-settings" aria-label="Settings" hidden>
+    <h2 class="title">Settings</h2>
+    <span class="label">Daily reminder</span>
+    <div class="group">
+      <div class="item"><p>Daily word notification<small id="push-state">Every day at 9:00 AM, India time</small></p><button class="btn primary" id="push-on">Turn on</button></div>
+      <div class="item" id="code-row" hidden><p style="min-width:0">Your notification code<small>Copy it and send it to Claude in the WordAPP chat</small></p><button class="btn" id="code-copy">Copy</button></div>
+    </div>
+    <textarea id="code" class="search" rows="3" readonly hidden style="padding:10px 14px;font-size:12px"></textarea>
+    <span class="label">Owl</span>
+    <div class="group">
+      <div class="item"><p>Owl voice<small>The owl reads the word and meaning in the Heart voice</small></p><button class="switch" id="voice" role="switch" aria-checked="true" aria-label="Owl voice"></button></div>
+    </div>
+    <span class="label">Appearance</span>
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-theme-opt="system" aria-pressed="true">System</button>
+      <button data-theme-opt="dark" aria-pressed="false">Dark</button>
+      <button data-theme-opt="light" aria-pressed="false">Light</button>
+    </div>
+    <span class="label">Home Screen</span>
+    <div class="group"><ol class="steps">
+      <li>Open this page in Safari.</li>
+      <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+      <li>Open WordAPP from your Home Screen to turn on notifications.</li>
+    </ol></div>
+    <p class="note">Saved words and settings stay on this phone.</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Tabs">
+  <a href="#today" data-tab="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Today</a>
+  <a href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Library</a>
+  <a href="#prefs" data-tab="prefs"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</a>
+</nav>
+
+<script>
+// Full list (14k+ words from Open English WordNet) loads from words.json, already in day order.
+// Day numbers are in India Standard Time, so the word changes at midnight IST. Day 0 is 29 Nov 2026.
+let ROWS = [];
+const IST = 330 * 60000;
+const dayNumber = (ms) => Math.floor((ms + IST) / 86400000);
+const EPOCH = Math.floor(Date.UTC(2026, 10, 29) / 86400000);
+const slot = (day) => (((day - EPOCH) % ROWS.length) + ROWS.length) % ROWS.length;
+const wordFor = (day) => { const [w, ipa, pos, def, ex, replaces, origin] = ROWS[slot(day)]; return { w, ipa, pos, def, ex, replaces, origin, day }; };
+const dateLabel = (day, o) => new Date(day * 86400000).toLocaleDateString("en-IN", Object.assign({ timeZone: "UTC" }, o));
+
+const KEY = "wordapp.v1";
+let prefs = { saved: {}, voice: true, theme: "system" };
+try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+let today = dayNumber(Date.now());
+const OWL = `<svg class="owl" viewBox="0 0 64 64" aria-hidden="true"><circle class="halo" cx="32" cy="35" r="27"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 26 15 13l9 7q8-3 16 0l9-7-2 13"/><path d="M17 26q-5 14 3 23 12 8 24 0 8-9 3-23"/><circle cx="25.5" cy="30" r="6"/><circle cx="38.5" cy="30" r="6"/><path d="M21 43q3 6 8 7M43 43q-3 6-8 7" opacity=".6"/><path d="M27 55v3M37 55v3"/></g><circle class="pupil" cx="25.5" cy="30" r="2.3"/><circle class="pupil" cx="38.5" cy="30" r="2.3"/><path class="beak" d="M29.5 37h5L32 42z"/></svg>`;
+const MINI = `<svg class="mini-owl" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 26 15 13l9 7q8-3 16 0l9-7-2 13"/><path d="M17 26q-5 14 3 23 12 8 24 0 8-9 3-23"/><circle cx="25.5" cy="30" r="6"/><circle cx="38.5" cy="30" r="6"/></g><path d="M29.5 37h5L32 42z" fill="currentColor"/></svg>`;
+const ICON_SPEAK = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+const ICON_SAVE = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
+const ICON_COPY = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+
+function highlight(ex, w) {
+  const stem = w.length > 5 ? w.slice(0, -2) : w;
+  return esc(ex).replace(new RegExp("\\b(" + stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\w*)", "i"), "<b>$1</b>");
+}
+
+function cardHTML(e, withListen) {
+  const saved = !!prefs.saved[e.w];
+  return `<article class="card rise">
+    <div class="swap"><span class="label">Instead of</span><span class="old"><span class="sr">crossed out: </span>“${esc(e.replaces)}”</span><span class="arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Say</span></div>
+    <h1 class="word${e.w.length > 11 ? " long" : ""}">${esc(e.w)}</h1>
+    <div class="pron">${MINI}<span>/${esc(e.ipa)}/</span><span class="pos">${esc(e.pos)}</span></div>
+    <p class="meaning">${esc(e.def)}</p>
+    ${e.ex ? `<hr><p class="example">“${highlight(e.ex, e.w)}”</p>` : ""}
+    ${e.origin ? `<p class="origin">${esc(e.origin)}</p>` : ""}
+  </article>
+  ${withListen ? `<div class="listen">
+    <button class="owl-btn" data-say="word" aria-label="Hear the word">${OWL}</button>
+    <button class="btn primary" data-say="word">${ICON_SPEAK}Word</button>
+    <button class="btn" data-say="meaning">${ICON_SPEAK}Meaning</button>
+  </div>
+  <p class="caption" aria-live="polite">${prefs.voice ? "Tap the owl to hear the word" : "Owl voice is off in Settings"}</p>` : ""}
+  <div class="actions">
+    <button class="btn${saved ? " saved" : ""}" data-act="save" aria-pressed="${saved}">${ICON_SAVE}${saved ? "Saved" : "Save"}</button>
+    <button class="btn" data-act="copy">${ICON_COPY}Copy</button>
+  </div>`;
+}
+
+function mountCard(host, e) {
+  host.innerHTML = cardHTML(e, true);
+  host.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(host, e, b.dataset.say));
+  host.querySelector('[data-act="save"]').onclick = () => {
+    if (prefs.saved[e.w]) delete prefs.saved[e.w]; else prefs.saved[e.w] = today;
+    persist(); stopAudio(); mountCard(host, e); if (filter === "saved") renderRows();
+  };
+  const copyBtn = host.querySelector('[data-act="copy"]');
+  copyBtn.onclick = () => {
+    const text = `Instead of "${e.replaces}", say ${e.w} (${e.pos}): ${e.def}${e.ex ? `\n“${e.ex}”` : ""}`;
+    const done = () => { copyBtn.lastChild.textContent = "Copied"; setTimeout(() => copyBtn.lastChild.textContent = "Copy", 1600); };
+    try { navigator.clipboard.writeText(text).then(done, () => { copyBtn.lastChild.textContent = "Copy failed"; }); } catch (err) { copyBtn.lastChild.textContent = "Copy failed"; }
+  };
+}
+
+// Owl audio: pre-recorded Heart voice clips published beside the page.
+// Owl voice: Heart-voice recordings, 30 days per bundle (voice/cN.mp3 + voice/cN.json with start/end seconds).
+const audio = new Audio(); audio.preload = "auto";
+const bundles = {};
+let speakingOwl = null, stopAt = null, stopTimer = null;
+function stopAudio() { audio.pause(); clearTimeout(stopTimer); stopAt = null; if (speakingOwl) speakingOwl.classList.remove("speaking"); speakingOwl = null; }
+function loadBundle(c) {
+  if (!bundles[c]) bundles[c] = fetch(`voice/c${c}.json`).then(r => { if (!r.ok) throw new Error("missing"); return r.json(); }).catch(err => { delete bundles[c]; throw err; });
+  return bundles[c];
+}
+audio.addEventListener("timeupdate", () => { if (stopAt !== null && audio.currentTime >= stopAt) finish(); });
+let finish = () => {};
+async function speak(host, e, kind) {
+  const owl = host.querySelector(".owl"), cap1 = host.querySelector(".caption");
+  if (!prefs.voice) { cap1.textContent = "Owl voice is off. Turn it on in Settings."; return; }
+  stopAudio();
+  const n = e.day - EPOCH;
+  if (n < 0) { cap1.textContent = "The owl only reads words from 29 Nov 2026 on."; return; }
+  const c = Math.floor(n / 30), i = n % 30;
+  const src = `voice/c${c}.mp3`;
+  // Start loading the sound inside the tap so iPhone allows it to play.
+  if (!audio.src.endsWith(src)) { audio.src = src; audio.load(); }
+  speakingOwl = owl; owl.classList.add("speaking");
+  cap1.textContent = kind === "word" ? "Saying the word…" : "Reading the meaning…";
+  finish = () => { stopAudio(); cap1.textContent = "Tap again to hear it once more"; };
+  audio.muted = true;
+  const playing = audio.play().then(() => audio.pause(), () => null);
+  let offs;
+  try { offs = await loadBundle(c); } catch (err) {
+    stopAudio(); cap1.textContent = "The owl hasn't recorded this word yet. New recordings are added ahead of each month."; return;
+  }
+  if (speakingOwl !== owl) return;
+  const [start, end] = offs[i][kind === "word" ? 0 : 1];
+  const go = () => {
+    audio.muted = false; audio.currentTime = start; stopAt = end;
+    audio.play().then(() => { stopTimer = setTimeout(finish, (end - start) * 1000 + 600); }, () => { stopAudio(); cap1.textContent = "Tap the owl again to play"; });
+  };
+  await playing;
+  if (audio.readyState >= 1) go(); else audio.addEventListener("loadedmetadata", go, { once: true });
+  audio.onerror = () => { stopAudio(); cap1.textContent = "The owl's voice didn't load. Check your connection and tap again."; };
+}
+
+function renderToday() {
+  if (!ROWS.length) return;
+  $("t-date").textContent = dateLabel(today, { weekday: "long", day: "numeric", month: "short" });
+  mountCard($("t-card"), wordFor(today));
+}
+
+// Library
+let filter = "past", detailDay = null;
+function renderRows() {
+  if (!ROWS.length) return;
+  $("f-past").setAttribute("aria-pressed", filter === "past");
+  $("f-saved").setAttribute("aria-pressed", filter === "saved");
+  const q = $("q").value.trim().toLowerCase();
+  let rows = [];
+  const seen = new Set();
+  for (let d = today; d >= Math.max(EPOCH, today - 365); d--) {
+    const e = wordFor(d); if (seen.has(e.w)) continue; seen.add(e.w);
+    if (filter === "saved" && !prefs.saved[e.w]) continue;
+    rows.push({ d, e });
+  }
+  if (q) rows = rows.filter(({ e }) => (e.w + " " + e.def + " " + e.replaces).toLowerCase().includes(q));
+  const ul = $("rows");
+  if (!rows.length) { ul.innerHTML = `<li class="empty">${filter === "saved" && !q ? "Tap Save on a word and it will appear here." : "No words match your search."}</li>`; return; }
+  ul.innerHTML = rows.map(({ d, e }) => `<li><button data-day="${d}"><span class="w">${esc(e.w)}</span><span class="d">${d === today ? "Today" : d === today - 1 ? "Yesterday" : dateLabel(d, { day: "numeric", month: "short" })}</span><span class="s"><s>${esc(e.replaces)}</s> → ${esc(e.def)}</span></button></li>`).join("");
+  ul.querySelectorAll("button").forEach(b => b.onclick = () => openDetail(+b.dataset.day));
+}
+function openDetail(d) {
+  stopAudio(); detailDay = d;
+  $("d-date").textContent = dateLabel(d, { weekday: "short", day: "numeric", month: "short" });
+  mountCard($("d-card"), wordFor(d));
+  $("lib-list").hidden = true; $("lib-detail").hidden = false; window.scrollTo(0, 0);
+}
+function closeDetail() { stopAudio(); detailDay = null; $("lib-detail").hidden = true; $("lib-list").hidden = false; renderRows(); }
+$("back").onclick = closeDetail;
+// Swipe right from the left part of the screen to go back, like iOS.
+let sx = null, sy = 0;
+$("lib-detail").addEventListener("touchstart", (ev) => { const t = ev.touches[0]; sx = t.clientX < 80 ? t.clientX : null; sy = t.clientY; }, { passive: true });
+$("lib-detail").addEventListener("touchend", (ev) => { if (sx === null) return; const t = ev.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) closeDetail(); sx = null; }, { passive: true });
+$("q").oninput = renderRows;
+$("f-past").onclick = () => { filter = "past"; renderRows(); };
+$("f-saved").onclick = () => { filter = "saved"; renderRows(); };
+
+// Settings
+function applyTheme() {
+  if (prefs.theme === "system") document.documentElement.removeAttribute("data-app-theme");
+  else document.documentElement.setAttribute("data-app-theme", prefs.theme);
+  document.querySelectorAll("[data-theme-opt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeOpt === prefs.theme));
+}
+document.querySelectorAll("[data-theme-opt]").forEach(b => b.onclick = () => { prefs.theme = b.dataset.themeOpt; persist(); applyTheme(); });
+$("voice").setAttribute("aria-checked", prefs.voice);
+$("voice").onclick = () => { prefs.voice = !prefs.voice; persist(); $("voice").setAttribute("aria-checked", prefs.voice); stopAudio(); renderToday(); if (detailDay !== null) mountCard($("d-card"), wordFor(detailDay)); };
+
+// Tabs via the address hash
+function route() {
+  const tab = ({ "#library": "library", "#prefs": "prefs" })[location.hash] || "today";
+  stopAudio();
+  $("v-today").hidden = tab !== "today"; $("v-library").hidden = tab !== "library"; $("v-settings").hidden = tab !== "prefs";
+  document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (tab === "library") renderRows();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+function checkDay() { const t = dayNumber(Date.now()); if (t !== today) { today = t; renderToday(); renderRows(); } }
+setInterval(checkDay, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
+
+
+// Daily notification (Web Push). iPhone allows this only when WordAPP is opened from the Home Screen.
+const VAPID = "BAy8h5DnJmmloNt-0Wj-h0RQ5QC-jUQGhXPTK5zqeQvNms-BDbGTir7uownkmbHoZVL3FxBByaP-LZbijzsPsT8";
+const b64 = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+let swReg = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; refreshPush(); }).catch(() => {});
+async function refreshPush() {
+  const st = $("push-state"), btn = $("push-on");
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (!("PushManager" in window) || !swReg) { st.textContent = standalone ? "This phone can't receive web notifications." : "Add WordAPP to your Home Screen, open it from there, then tap Turn on."; btn.disabled = !standalone; return; }
+  const sub = await swReg.pushManager.getSubscription();
+  if (sub) { st.textContent = "On. Every day at 9:00 AM, India time."; btn.textContent = "Show code"; showCode(sub); }
+}
+function showCode(sub) { $("code").value = btoa(JSON.stringify(sub)); $("code").hidden = false; $("code-row").hidden = false; }
+$("push-on").onclick = async () => {
+  const st = $("push-state");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { st.textContent = "Notifications are blocked. Allow them in Settings, then Notifications, then WordAPP."; return; }
+    const sub = (await swReg.pushManager.getSubscription()) || await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+    st.textContent = "On. Every day at 9:00 AM, India time."; $("push-on").textContent = "Show code"; showCode(sub);
+  } catch (e) { st.textContent = "Couldn't turn on notifications: " + e.message; }
+};
+$("code-copy").onclick = () => {
+  const done = () => { $("code-copy").textContent = "Copied"; };
+  try { navigator.clipboard.writeText($("code").value).then(done, () => { $("code").select(); }); } catch (e) { $("code").select(); }
+};
+applyTheme(); route();
+$("t-card").innerHTML = '<p class="caption">Opening today\'s word…</p>';
+fetch("words.json").then(r => r.json()).then(rows => { ROWS = rows; renderToday(); renderRows(); })
+  .catch(() => { $("t-card").innerHTML = '<p class="caption">The word list didn\'t load. Check your connection and reopen the app.</p>'; });
+</script>
+
 </body>
+</html>
